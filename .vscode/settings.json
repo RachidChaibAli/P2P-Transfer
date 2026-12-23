@@ -1,4 +1,4 @@
 {
-  "files.autoSave": "onFocusChange",
+  "files.autoSave": "afterDelay",
   "workbench.editor.focusRecentEditorAfterClose": true
 }

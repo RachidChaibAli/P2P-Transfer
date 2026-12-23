@@ -1,7 +1,7 @@
 [project]
 name = "backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "WebSocket presence and signaling server for P2P Transfer"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -24,3 +24,9 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "ruff>=0.16.7",
 ]
+
+[tool.ruff]
+src = ["src"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["backend"]

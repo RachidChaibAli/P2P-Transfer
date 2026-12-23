@@ -1,9 +1,9 @@
 import json
 import logging
+import os
 import uuid
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 
 from backend.manager import ClientSession, ConnectionManager
@@ -28,20 +28,14 @@ from backend.schemas import (
 )
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("p2p-transfer.backend")
 
+# No CORS middleware: nginx serves the frontend and proxies /ws and /health
+# from the same origin, and WebSocket handshakes are not subject to CORS.
 app = FastAPI(title="P2P Transfer Signaling Server", version="0.1.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 manager = ConnectionManager()
 
@@ -188,21 +182,23 @@ async def handle_reject_pair(session: ClientSession, msg: RejectPairClientMessag
 async def handle_signal(session: ClientSession, msg: SignalClientMessage) -> None:
     ws = session.websocket
     if session.state != ClientState.PAIRED or not session.paired_peer_id:
-        logger.warning("Signal rejected from %s: client is not in paired state", session.session_id)
+        logger.warning("Signal '%s' rejected from %s (%s): client is in state '%s', not paired", msg.signalType, session.display_name, session.session_id, session.state.value)
         await send_error(ws, ErrorCode.NOT_PAIRED, "Attempted to send a WebRTC signal without an active pair")
         return
 
-    logger.debug("Relaying signal '%s' from %s -> %s", msg.signalType, session.session_id, session.paired_peer_id)
+    logger.debug("Relaying signal '%s' from %s (%s) -> partner %s", msg.signalType, session.display_name, session.session_id, session.paired_peer_id)
     sig_msg = SignalMessage(
         fromSessionId=session.session_id,
         signalType=msg.signalType,
         payload=msg.payload,
     )
-    await manager.send_json(session.paired_peer_id, sig_msg.model_dump())
+    sent = await manager.send_json(session.paired_peer_id, sig_msg.model_dump())
+    if not sent:
+        logger.error("Failed to relay signal '%s' to peer %s (peer socket unreachable)", msg.signalType, session.paired_peer_id)
 
 
 async def handle_leave_pair(session: ClientSession) -> None:
-    logger.info("Client %s (%s) requested leave_pair", session.display_name, session.session_id)
+    logger.info("Client %s (%s) requested leave_pair (current state: %s, paired_peer: %s)", session.display_name, session.session_id, session.state.value, session.paired_peer_id)
     if session.state == ClientState.PAIRED and session.paired_peer_id:
         partner = manager.get_by_id(session.paired_peer_id)
         session.reset()
@@ -230,10 +226,16 @@ async def handle_leave_pair(session: ClientSession) -> None:
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
 
+    client_host = websocket.client.host if websocket.client else "unknown"
+    client_port = websocket.client.port if websocket.client else "unknown"
     session_id = str(uuid.uuid4())
     display_name = generate_display_name()
-    while manager.find_peer(display_name) is not None:
+    for _ in range(100):
+        if manager.find_peer(display_name) is None:
+            break
         display_name = generate_display_name()
+    else:
+        display_name = f"User-{uuid.uuid4().hex[:8]}"
 
     session = ClientSession(
         session_id=session_id,
@@ -241,7 +243,14 @@ async def websocket_endpoint(websocket: WebSocket):
         websocket=websocket,
     )
     manager.register(session)
-    logger.info("New client connected: %s (%s) [Total active: %d]", display_name, session_id, len(manager.sessions))
+    logger.info(
+        "New WebSocket client connected from %s:%s -> %s (%s) [Total active: %d]",
+        client_host,
+        client_port,
+        display_name,
+        session_id,
+        len(manager.sessions),
+    )
 
     # Send Welcome message
     welcome = WelcomeMessage(sessionId=session_id, displayName=display_name)
@@ -252,10 +261,11 @@ async def websocket_endpoint(websocket: WebSocket):
             text_data = await websocket.receive_text()
 
             # Protect server memory from oversized payload DoS
-            if len(text_data.encode("utf-8")) > MAX_MESSAGE_SIZE_BYTES:
+            payload_bytes = len(text_data.encode("utf-8"))
+            if payload_bytes > MAX_MESSAGE_SIZE_BYTES:
                 logger.warning(
                     "Oversized message (%d bytes) received from session %s. Exceeds limit of %d bytes.",
-                    len(text_data.encode("utf-8")),
+                    payload_bytes,
                     session_id,
                     MAX_MESSAGE_SIZE_BYTES,
                 )
@@ -295,12 +305,20 @@ async def websocket_endpoint(websocket: WebSocket):
         await handle_disconnect(session_id)
     except Exception:
         logger.exception("Unexpected error in websocket handler for session %s", session_id)
-        await handle_disconnect(session_id)
+        try:
+            await handle_disconnect(session_id)
+        except Exception:
+            logger.exception("Error during disconnect cleanup for session %s", session_id)
 
 
 def main():
     import uvicorn
-    uvicorn.run("backend.main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run(
+        "backend.main:app",
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", "8000")),
+        reload=os.environ.get("RELOAD", "").lower() in ("1", "true"),
+    )
 
 
 if __name__ == "__main__":

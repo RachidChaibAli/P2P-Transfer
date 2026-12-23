@@ -12,7 +12,7 @@ This document details the architectural design, communication boundaries, and li
 ```
                      ┌────────────────────────┐
                      │     FastAPI Backend    │
-                     │   (Signaling & Relay)  │
+                     │ (Presence & Signaling) │
                      │       WebSockets       │
                      └───────▲────────▲───────┘
                              │        │
@@ -57,8 +57,8 @@ flowchart TD
     Idle -->|Send 'request_pair'| Outgoing["outgoing_request<br>(Waiting for target)"]
     Idle -->|Receive 'incoming_request'| Incoming["incoming_request<br>(Decision modal)"]
     
-    Outgoing -->|Target Rejects / Timeout| Idle
-    Incoming -->|Reject| Idle
+    Outgoing -->|Target rejects / requester cancels| Idle
+    Incoming -->|Reject / requester leaves| Idle
     
     Outgoing -->|Target Accepts| Paired["paired<br>(Signaling Active)"]
     Incoming -->|Accept| Paired

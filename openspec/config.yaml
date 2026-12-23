@@ -1,0 +1,25 @@
+schema: spec-driven
+
+context: |
+  P2P file transfer: React 19 + TypeScript frontend, FastAPI WebSocket signaling backend.
+
+  Non-negotiable invariants:
+  - Direct P2P only. STUN is allowed for discovery; no TURN server or relay fallback.
+    If no direct route exists, the session fails explicitly.
+  - The backend does presence and signaling only. File bytes never reach it.
+  - Docker-first: servers and builds run via docker compose. On the host, only
+    static checks and isolated test runs.
+
+  Quality floor:
+  - No new @ts-ignore, @ts-expect-error, eslint-disable, noqa or type: ignore.
+  - No new `any` in store state, service contracts or public interfaces.
+  - No swallowed errors: WebRTC and WebSocket failures are logged and reach UI state.
+  - Keep the frontend bundle under 250 kB.
+
+  Checks:
+  - backend/.venv/bin/pytest backend/tests
+  - backend/.venv/bin/ruff check backend
+  - grep -rniE "turns?:[a-z0-9]" frontend/src backend/src   (no matches)
+  - docker compose build   (includes tsc -b and vite build)
+  - Frontend tests: docker build --target builder -t p2p-frontend-test frontend
+    && docker run --rm p2p-frontend-test npm test

@@ -42,7 +42,7 @@ Sent to both peers when the target peer accepts the pairing request.
 *Note:* The peer with `"initiator": true` is responsible for creating the WebRTC SDP offer.
 
 ### 2.4. `pair_rejected`
-Sent to the initiator if the target peer rejects the connection request.
+Sent to the initiator if the target peer rejects the connection request. Also sent to the other party of a pending request when the requester sends `leave_pair` or disconnects (message `"Pairing request was cancelled"` or `"Peer disconnected while request was pending"`); in that case `fromSessionId` is the requester. Clients must not rely on `message` text: it is informational only.
 ```json
 {
   "type": "pair_rejected",

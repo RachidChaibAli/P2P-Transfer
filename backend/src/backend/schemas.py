@@ -21,26 +21,26 @@ class ErrorCode(str, Enum):
 # --- Server-to-Client Messages ---
 
 class WelcomeMessage(BaseModel):
-    type: str = "welcome"
+    type: Literal["welcome"] = "welcome"
     sessionId: str
     displayName: str
 
 
 class IncomingRequestMessage(BaseModel):
-    type: str = "incoming_request"
+    type: Literal["incoming_request"] = "incoming_request"
     fromSessionId: str
     fromDisplayName: str
 
 
 class PairAcceptedMessage(BaseModel):
-    type: str = "pair_accepted"
+    type: Literal["pair_accepted"] = "pair_accepted"
     peerId: str
     peerDisplayName: str
     initiator: bool
 
 
 class PairRejectedMessage(BaseModel):
-    type: str = "pair_rejected"
+    type: Literal["pair_rejected"] = "pair_rejected"
     fromSessionId: str
     message: str = "Peer declined the connection request"
 
@@ -52,19 +52,19 @@ SignalType = Literal["offer", "answer", "ice-candidate"]
 
 
 class SignalMessage(BaseModel):
-    type: str = "signal"
+    type: Literal["signal"] = "signal"
     fromSessionId: str
     signalType: SignalType
     payload: Any
 
 
 class PeerDisconnectedMessage(BaseModel):
-    type: str = "peer_disconnected"
+    type: Literal["peer_disconnected"] = "peer_disconnected"
     message: str = "Your peer has disconnected"
 
 
 class ErrorMessage(BaseModel):
-    type: str = "error"
+    type: Literal["error"] = "error"
     code: ErrorCode
     message: str
 

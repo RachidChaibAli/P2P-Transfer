@@ -1,6 +1,7 @@
 import pytest
-from backend.main import app, manager
 from starlette.testclient import TestClient
+
+from backend.main import app, manager
 
 
 @pytest.fixture(autouse=True)

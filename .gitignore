@@ -25,3 +25,6 @@ dist/
 Thumbs.db
 
 .agents/
+# Frontend build info
+*.tsbuildinfo
+

@@ -18,3 +18,6 @@ export function formatTime(seconds: number): string {
   const remSecs = Math.round(seconds % 60);
   return `${mins}m ${remSecs}s`;
 }
+
+export const formatEta = formatTime;
+

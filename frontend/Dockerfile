@@ -1,26 +1,23 @@
-# Multi-stage Dockerfile for React + Vite Frontend
-# Stage 1: Build
+# Stage 1: build the static bundle
 FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-# Copy dependency specifications first for optimal layer caching
-COPY package*.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy source code and build production bundle
 COPY . .
 RUN npm run build
 
-# Stage 2: Production Nginx Server
-FROM nginx:alpine AS runner
+# Stage 2: nginx serves the bundle, terminates HTTPS and proxies /ws and /health
+FROM nginx:1.30-alpine AS runner
 
-# Copy custom nginx configuration (SPA routing & reverse proxy)
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# openssl generates the self-signed fallback certificate at startup
+RUN apk add --no-cache openssl
 
-# Copy built static assets from builder stage
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY nginx/security-headers.conf nginx/proxy-headers.conf /etc/nginx/snippets/
+COPY --chmod=755 nginx/40-tls-certificate.sh /docker-entrypoint.d/
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]
+EXPOSE 80 443
