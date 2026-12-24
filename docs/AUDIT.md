@@ -25,7 +25,7 @@ Verification after the fixes:
 | D5 | Low | A comment said chunks go up to 256 KiB. | Fixed: the comment was rewritten and 64 KiB is now a named constant. |
 | D6 | Low | The backend README was empty and the pyproject description was a placeholder. | Fixed. |
 | D7 | Med | `package-lock.json` was out of sync with `package.json` (missing vitest, jsdom and plugin-basic-ssl), so `npm ci` failed and the Dockerfile had switched to `npm install`. | Fixed: lockfile regenerated, and the Dockerfile uses `npm ci` again. |
-| D8 | Med | There was no deployment guide. | Open. |
+| D8 | Med | There was no deployment guide. | Fixed: added [DEPLOYMENT.md](DEPLOYMENT.md). |
 
 ## 2. Quality floor and project rules
 
@@ -85,8 +85,8 @@ Verification after the fixes:
 | O4 | Low | The `backend` script ran with `reload=True`. | Fixed: reload is opt-in through `RELOAD`. |
 | O5 | Low | `/api` was proxied but unused, `/health` was not reachable through nginx, and there was no healthcheck. | Fixed: `/health` is proxied and the backend has a compose healthcheck that gates the frontend. |
 | O6 | Low | The `uv` image was not pinned. | Fixed: pinned to 0.12.13. |
-| O7 | Low | The self-signed certificate was baked into the image at build time. | Fixed: nginx generates a self-signed fallback at startup (never in the image), and switches to a Let's Encrypt certificate, reloading automatically, when one is present. nginx also sends the security headers (CSP, nosniff). Caddy was used for a while and replaced by nginx, the more widely used reverse proxy. |
-| O11 | Med | There was no CI or automated deployment. | Open. |
+| O7 | Low | The self-signed certificate was baked into the image at build time. | Fixed: nginx generates a self-signed fallback at startup (never in the image), and in production a certbot container obtains and renews a Let's Encrypt certificate that nginx reloads automatically. nginx also sends the security headers (CSP, nosniff). Caddy was used for a while and replaced by nginx, the more widely used reverse proxy. |
+| O11 | Med | There was no CI or automated deployment. | Fixed: a GitHub Actions pipeline (lint, tests, build, no-TURN check, then ECR images pushed with GitHub OIDC credentials, an SSM deploy to EC2 without SSH, and a smoke test) plus Dependabot. |
 | O8 | Low | `request_pair` has no rate limit. | Open. |
 | O9 | Low | The favicon returned 404. | Fixed. |
 | O10 | Low | `index.html` was cached together with the hashed assets. | Fixed: `index.html` is served `no-cache` and assets are immutable. |

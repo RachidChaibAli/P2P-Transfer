@@ -1,0 +1,81 @@
+# Production stack on the server. CI/CD sends this file to /opt/rialtosend over SSM
+# and writes the .env next to it (see .github/workflows/ci-cd.yml and docs/DEPLOYMENT.md).
+name: rialtosend
+
+services:
+  backend:
+    image: ${REGISTRY:?set REGISTRY}/rialtosend/backend:${IMAGE_TAG:-latest}
+    expose:
+      - "8000"
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  frontend:
+    image: ${REGISTRY:?set REGISTRY}/rialtosend/frontend:${IMAGE_TAG:-latest}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - letsencrypt:/etc/letsencrypt:ro
+      - acme_challenge:/var/www/certbot:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Obtains the Let's Encrypt certificate for SITE_ADDRESS (HTTP-01 challenge served
+  # by nginx) and renews it when it is within 30 days of expiry. The frontend picks
+  # up a new certificate within a minute and reloads nginx.
+  certbot:
+    image: certbot/certbot:v5.12.0
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS to the public domain}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - acme_challenge:/var/www/certbot
+    depends_on:
+      - frontend
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        trap exit TERM
+        if [ -n "$$LETSENCRYPT_EMAIL" ]; then
+          contact="--email $$LETSENCRYPT_EMAIL"
+        else
+          contact="--register-unsafely-without-email"
+        fi
+        sleep 5
+        while :; do
+          if certbot certonly --webroot -w /var/www/certbot --cert-name p2p \
+              -d "$$SITE_ADDRESS" $$contact --agree-tos --no-eff-email \
+              --non-interactive --keep-until-expiring; then
+            next=12h
+          else
+            echo "certbot: certificate request failed, retrying in 15 minutes" >&2
+            next=15m
+          fi
+          sleep $$next & wait $$!
+        done
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  # Certificates and ACME account: keep them, Let's Encrypt rate-limits re-issuing
+  letsencrypt:
+  acme_challenge:

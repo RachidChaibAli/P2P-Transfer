@@ -1,5 +1,7 @@
 # RialtoSend
 
+[![CI/CD](https://github.com/RachidChaibAli/RialtoSend/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/RachidChaibAli/RialtoSend/actions/workflows/ci-cd.yml)
+
 Send files directly between two browsers. Each browser gets an alias such as `Red Strawberry#2233`. You pair two devices by alias, and the files then travel browser to browser over an encrypted WebRTC data channel. The server only introduces the peers and never sees the files.
 
 ## Architecture
@@ -27,7 +29,7 @@ Behavior is specified with [OpenSpec](openspec/specs/). See also [the architectu
 | Frontend | React 19, TypeScript (strict), Vite, Tailwind CSS v4, Zustand, Vitest |
 | Backend | Python 3.12, FastAPI, Pydantic v2, uv, Ruff, pytest |
 | Realtime | WebRTC data channels, WebSockets |
-| Delivery | Docker multi-stage builds, nginx (reverse proxy, TLS) |
+| Delivery | Docker multi-stage builds, nginx (reverse proxy, TLS), Let's Encrypt via certbot, GitHub Actions, AWS (EC2, ECR, SSM, IAM OIDC), Dependabot |
 
 ## Run locally
 
@@ -42,6 +44,10 @@ Checks without Docker:
 cd backend && uv sync && uv run ruff check . && uv run pytest
 cd frontend && npm ci && npx tsc -b && npm test
 ```
+
+## Deployment
+
+Every push to `master` runs the tests, publishes the images to Amazon ECR and deploys to EC2 through SSM (OIDC credentials, no stored keys, no SSH), followed by a health check. Setup steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Project status
 

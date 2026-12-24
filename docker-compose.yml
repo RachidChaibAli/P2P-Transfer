@@ -1,4 +1,5 @@
 # Local build and run with a self-signed certificate for https://localhost.
+# Production uses deploy/compose.prod.yml (ECR images plus certbot for Let's Encrypt).
 services:
   backend:
     build:

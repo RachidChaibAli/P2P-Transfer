@@ -34,7 +34,7 @@ docker compose build
 docker compose up -d     # https://localhost (nginx with a self-signed certificate)
 ```
 
-The backend venv is managed with `uv` (`cd backend && uv sync`). The frontend dev server (`npm run dev`, port 5173, basic SSL) proxies `/ws` and `/health` to `localhost:8000`. Open issues: `docs/BACKLOG.md`; audit history: `docs/AUDIT.md`.
+The backend venv is managed with `uv` (`cd backend && uv sync`). The frontend dev server (`npm run dev`, port 5173, basic SSL) proxies `/ws` and `/health` to `localhost:8000`. Deployment to a public host (AWS EC2, certificates, env vars): `docs/DEPLOYMENT.md`. Open issues: `docs/BACKLOG.md`; audit history: `docs/AUDIT.md`.
 
 ## Architecture
 
@@ -61,7 +61,9 @@ There are three layers. Services are module singletons, Zustand stores orchestra
 - UI: prompts use `components/ui/Modal.tsx` (native `<dialog>`); progress uses `<progress class="transfer-progress">`.
 
 ### Deployment
-nginx in the frontend image (`frontend/nginx/default.conf`) serves `dist/`, terminates HTTPS, sets the CSP and security headers (`frontend/nginx/security-headers.conf`), and proxies `/ws` and `/health` to `backend:8000`. A CSP change is needed for any new external origin. TLS: `frontend/nginx/40-tls-certificate.sh` generates a self-signed certificate at startup and switches to a Let's Encrypt certificate for `SITE_ADDRESS` (and reloads nginx) when one is present. The backend port is only exposed inside the compose network; run one backend instance (state is in memory).
+nginx in the frontend image (`frontend/nginx/default.conf`) serves `dist/`, terminates HTTPS, sets the CSP and security headers (`frontend/nginx/security-headers.conf`), and proxies `/ws` and `/health` to `backend:8000`. A CSP change is needed for any new external origin. TLS: `frontend/nginx/40-tls-certificate.sh` generates a self-signed certificate at startup and switches to the Let's Encrypt certificate (and reloads nginx) once the `certbot` service in `deploy/compose.prod.yml` obtains or renews it for `SITE_ADDRESS`. The backend port is only exposed inside the compose network; run one backend instance (state is in memory).
+
+CI/CD: `.github/workflows/ci-cd.yml` runs backend and frontend checks plus the no-TURN grep on every PR. On push to `master` it assumes the IAM role `rialtosend-github-deploy` through GitHub OIDC (`production` environment variables, no secrets), pushes images to ECR `rialtosend/{backend,frontend}` (`sha-<commit>`, `latest`) and deploys `deploy/compose.prod.yml` to `/opt/rialtosend` on EC2 with an SSM `AWS-RunShellScript` command (no SSH), followed by a `/health` smoke test. IAM policies live in `deploy/iam/`.
 
 ## Frontend conventions (`.agents/rules/`)
 - React 19: pass `ref` as a prop (no `forwardRef`), use explicit imports, write conditional JSX as `cond ? <X/> : null` instead of `&&`, use stable keys, and clean up effects.
