@@ -1,4 +1,4 @@
-# P2P Transfer
+# RialtoSend
 
 Send files directly between two browsers. Each browser gets an alias such as `Red Strawberry#2233`. You pair two devices by alias, and the files then travel browser to browser over an encrypted WebRTC data channel. The server only introduces the peers and never sees the files.
 

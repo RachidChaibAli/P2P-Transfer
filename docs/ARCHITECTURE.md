@@ -1,7 +1,7 @@
 # System Architecture
 
 ## 1. Overview
-The P2P Transfer application enables direct browser-to-browser file transfers using WebRTC Data Channels. To establish a peer-to-peer connection between two browsers behind NATs/firewalls, a lightweight signaling and presence server is required.
+The RialtoSend application enables direct browser-to-browser file transfers using WebRTC Data Channels. To establish a peer-to-peer connection between two browsers behind NATs/firewalls, a lightweight signaling and presence server is required.
 
 This document details the architectural design, communication boundaries, and lifecycle of a peer session.
 

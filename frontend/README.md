@@ -1,4 +1,4 @@
-# P2P Transfer Frontend
+# RialtoSend Frontend
 
 React 19 + TypeScript client that sends files directly between two browsers over WebRTC data channels. The FastAPI backend handles presence, pairing and signaling only; file bytes never reach it.
 

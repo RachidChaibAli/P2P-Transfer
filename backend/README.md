@@ -1,4 +1,4 @@
-# P2P Transfer Backend
+# RialtoSend Backend
 
 FastAPI WebSocket server for presence, pairing and WebRTC signaling. It keeps all state in memory, relays `offer`, `answer` and `ice-candidate` messages between paired clients, and never receives file data.
 

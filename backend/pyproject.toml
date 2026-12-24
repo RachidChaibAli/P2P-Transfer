@@ -1,7 +1,7 @@
 [project]
 name = "backend"
 version = "0.1.0"
-description = "WebSocket presence and signaling server for P2P Transfer"
+description = "WebSocket presence and signaling server for RialtoSend"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

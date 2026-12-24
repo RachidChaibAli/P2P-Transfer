@@ -31,11 +31,11 @@ logging.basicConfig(
     level=os.environ.get("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
-logger = logging.getLogger("p2p-transfer.backend")
+logger = logging.getLogger("rialtosend.backend")
 
 # No CORS middleware: nginx serves the frontend and proxies /ws and /health
 # from the same origin, and WebSocket handshakes are not subject to CORS.
-app = FastAPI(title="P2P Transfer Signaling Server", version="0.1.0")
+app = FastAPI(title="RialtoSend Signaling Server", version="0.1.0")
 
 manager = ConnectionManager()
 

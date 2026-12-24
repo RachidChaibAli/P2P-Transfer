@@ -103,7 +103,7 @@ export interface AppTranslations {
 export const translations: Record<Language, AppTranslations> = {
   es: {
     app: {
-      title: 'P2P Transfer',
+      title: 'RialtoSend',
       languageLabel: 'Idioma',
       p2pActive: 'Conexión directa activa',
       p2pConnecting: 'Conectando…',
@@ -189,7 +189,7 @@ export const translations: Record<Language, AppTranslations> = {
   },
   en: {
     app: {
-      title: 'P2P Transfer',
+      title: 'RialtoSend',
       languageLabel: 'Language',
       p2pActive: 'Direct connection active',
       p2pConnecting: 'Connecting…',
