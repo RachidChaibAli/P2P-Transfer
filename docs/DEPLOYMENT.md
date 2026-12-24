@@ -60,7 +60,7 @@ The domain `rialtosend.com` is registered at Cloudflare, which also serves its D
 
 ### 7. Deploy role `rialtosend-github-deploy`
 
-- Trust policy: [`deploy/iam/github-deploy-trust.json`](../deploy/iam/github-deploy-trust.json). Only jobs of `RachidChaibAli/RialtoSend` that run in the `production` environment can assume it.
+- Trust policy: [`deploy/iam/github-deploy-trust.json`](../deploy/iam/github-deploy-trust.json). Only jobs of `RachidChaibAli/RialtoSend` that run in the `production` environment can assume it. GitHub puts the owner and repository IDs in the token subject (`repo:RachidChaibAli@214117986/RialtoSend@1366191491:environment:production`), so a renamed or re-created repository with the same name does not match. If the role is denied, CloudTrail (`AssumeRoleWithWebIdentity` events, `userIdentity.userName`) shows the subject GitHub sent.
 - Inline policy `rialtosend-deploy`: [`deploy/iam/github-deploy-permissions.json`](../deploy/iam/github-deploy-permissions.json). It allows pushing to `rialtosend/*`, running `AWS-RunShellScript` through SSM on instances tagged `app=rialtosend`, and reading the command result. Nothing else.
 
 These two files are the reference copy of what is configured in IAM: change them together with the role.
