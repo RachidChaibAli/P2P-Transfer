@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: nginx serves the bundle, terminates HTTPS and proxies /ws and /health
-FROM nginx:1.30-alpine AS runner
+FROM nginx:1.31-alpine AS runner
 
 # openssl generates the self-signed fallback certificate at startup
 RUN apk add --no-cache openssl
